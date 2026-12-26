@@ -24,7 +24,7 @@ export function bends(el) {
 }
 
 export function free(el) {
-  let tape = [], cand = null, t = 0, atk = -1, quiet = 0, last = null;
+  let tape = [], cand = null, breath = -1, t = 0, atk = -1, quiet = 0, last = null;
   el.innerHTML = `<div class="wrap narrow">${top('Free play')}<div class="heard"><b>Play</b><p>any note</p><div class="cents" aria-hidden="true"><i></i></div></div><div class="deck"></div>
     <div class="tapehead"><h2>Your tab</h2><div class="row"><button class="btn ghost" id="undo">Undo</button><button class="btn ghost" id="clear">Clear</button><button class="btn ghost" id="copy">Copy</button><button class="btn" id="keep">Save as a song</button></div></div><div class="tape artchips row" aria-live="off"></div></div>`;
   const H = harp($('.deck', el), { bends: true }), big = $('.heard b', el), sub = $('.heard p', el), needle = $('.cents i', el), out = $('.tape', el);
@@ -38,7 +38,7 @@ export function free(el) {
     quiet = 0; const m = Math.round(f.midi), c = Math.round((f.midi - m) * 100), at = tabsFor(m);
     big.textContent = pcName(m); sub.textContent = at.length ? at.map(sayTab).join(' or ') : 'between the holes'; needle.style.left = 50 + c + '%';
     needle.className = Math.abs(c) < 15 ? 'good' : '';
-    if (cand !== m) { cand = m; t = 0; } t += dt;
+    if (cand !== m || breath !== f.attack) { cand = m; breath = f.attack; t = 0; } t += dt;
     if (t > 0.09 && at.length && (f.attack !== atk || last !== m)) { const prev = parseTab(tape.at(-1) || ''); tape.push(at.find(x => !prev || isDraw(x) === prev.draw) || at[0]); atk = f.attack; last = m; if (tape.length > 400) tape.shift(); show(); }
   });
   show(); return () => { un(); H.destroy(); };

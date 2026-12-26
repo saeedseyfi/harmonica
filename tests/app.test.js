@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ALL_TABS, tabMidi, tabsFor, midiToFreq, freqToMidi, parseTab, readPastedTab, noteName, chordPcs } from '../js/theory.js';
-import { detectPitch, NoteTracker, Follower, Scorer } from '../js/pitch.js';
+import { detectPitch, NoteTracker, Follower, Scorer, micGate } from '../js/pitch.js';
 import { SONGS, prepare } from '../js/songs.js';
 import { LESSONS } from '../js/lessons.js';
 import { STYLES, LICKS } from '../js/jamdata.js';
@@ -40,6 +40,38 @@ test('tracker counts a new attack after a dip', () => {
   assert.equal(hear(0.1, 20), a);
   hear(0.03, 3);
   assert.equal(hear(0.1, 5), a + 1);
+});
+
+// One second of room noise, then two seconds of playing, at the default sensitivity.
+const listen = (notes, level, noise) => {
+  const sr = 48000, amps = [0.6, 1, 0.7, 0.45, 0.3, 0.2], x = Float32Array.from({ length: sr * 2 }, (_, i) => notes.reduce((s, [m, g]) => s + g * amps.reduce((q, a, h) => q + a * Math.sin(2 * Math.PI * midiToFreq(m) * (h + 1) * i / sr + h * 1.7 + m), 0), 0));
+  const k = level / Math.sqrt(x.reduce((s, v) => s + v * v, 0) / x.length), y = Float32Array.from({ length: sr * 3 }, (_, i) => (i < sr ? 0 : x[i - sr] * k) + noise * 3.46 * (Math.random() - 0.5));
+  const t = new NoteTracker(); let ok = 0, all = 0;
+  for (let p = 0; p + 2048 < y.length; p += 1600) { const r = t.push(detectPitch(y.subarray(p, p + 2048), sr), micGate(0.5)); if (p > sr + 4000) { all++; if (r && Math.abs(freqToMidi(r.freq) - notes[0][0]) < 0.45) ok++; } }
+  return ok / all;
+};
+test('quiet notes on a phone mic are heard', () => {
+  for (const tab of ['1', '-1', '-2', '4', '-4', '7', '10']) assert.ok(listen([[tabMidi(tab), 1]], 0.004, 0.0005) > 0.95, tab);
+});
+test('a leaking neighbour does not hide the note or shift its octave', () => {
+  for (const [a, b] of [['4', '5'], ['4', '3'], ['-4', '-5'], ['1', '2'], ['5', '6'], ['7', '8'], ['7', '6'], ['6', '7'], ['-1', '-2'], ['-3', '-2'], ['10', '9']]) assert.ok(listen([[tabMidi(a), 1], [tabMidi(b), 0.6]], 0.02, 0.0005) > 0.9, `${a} with ${b}: ${listen([[tabMidi(a), 1], [tabMidi(b), 0.6]], 0.02, 0.0005)}`);
+});
+
+test('a faint leak does not drop the octave', () => {
+  for (const [a, b] of [['4', '3'], ['7', '6'], ['10', '9']]) assert.ok(listen([[tabMidi(a), 1], [tabMidi(b), 0.3]], 0.02, 0.0005) > 0.9, `${a} with ${b}`);
+});
+test('a reed with a weak fundamental keeps its octave', () => {
+  const sr = 48000;
+  for (const tab of ['1', '-2', '-3', '4', '-5', '6']) for (const first of [0.03, 0.1, 0.3]) {
+    const y = Float32Array.from({ length: 2048 }, (_, i) => 0.02 * [first, 1, 0.5, 0.6, 0.3, 0.3].reduce((q, a, h) => q + a * Math.sin(2 * Math.PI * midiToFreq(tabMidi(tab)) * (h + 1) * i / sr + h), 0) + 0.0005 * Math.random());
+    assert.ok(Math.abs(freqToMidi(detectPitch(y, sr).freq) - tabMidi(tab)) < 0.2, `${tab} ${first}`);
+  }
+});
+test('each repeated note counts once', () => {
+  const sr = 48000, y = Float32Array.from({ length: sr * 2 }, (_, i) => { const t = (i / sr) % 0.4, e = Math.min(1, t / 0.04, Math.max(0, (0.33 - t) / 0.04)); return 0.05 * e * (Math.sin(2 * Math.PI * 659.3 * i / sr) + 0.6 * Math.sin(4 * Math.PI * 659.3 * i / sr)) + 0.0005 * Math.random(); });
+  const t = new NoteTracker();
+  for (let p = 0; p + 2048 < y.length; p += 800) t.push(detectPitch(y.subarray(p, p + 2048), sr), micGate(0.5));
+  assert.equal(t.attack, 5);
 });
 
 test('follower waits, and repeated notes need a new attack', () => {

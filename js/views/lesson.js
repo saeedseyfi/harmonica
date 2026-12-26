@@ -67,7 +67,7 @@ const KINDS = {
       if (near) last = 0;
       best = Math.max(best, t); const k = ok ? 1 : Math.min(1, t / s.secs);
       fill.style.strokeDashoffset = C * (1 - k); out.textContent = Math.max(0, ok ? best : t).toFixed(1) + ' s';
-      if (!ok && f.midi != null) tip.textContent = near ? (off < -30 ? 'Good note. A bit flat: use less pressure.' : 'That is it. Keep it steady.') : `That is ${f.midi > m ? 'higher' : 'lower'} than ${sayTab(s.tab).toLowerCase()}.`;
+      if (!ok && f.midi != null) tip.textContent = near ? (f.mixed ? 'Right note, but a neighbour hole is leaking in. Make the opening smaller.' : off < -30 ? 'Good note. A bit flat: use less pressure.' : 'That is it. Keep it steady.') : `That is ${f.midi > m ? 'higher' : 'lower'} than ${sayTab(s.tab).toLowerCase()}.`;
       if (!ok && t >= s.secs) { ok = true; if (f.src === 'mic') store.note(s.tab, true); tip.textContent = 'Got it. Hold it longer if you like.'; done(); }
     });
     return () => { un(); H.destroy(); };
