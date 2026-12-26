@@ -10,6 +10,10 @@ npm start
 
 Open http://localhost:8080. Browsers allow the microphone on `localhost` and on HTTPS. Any static host works, and on HTTPS the app installs to a home screen and runs offline.
 
+## Put it online
+
+GitHub Pages serves the repository as it is: Settings, Pages, Deploy from a branch, pick the branch and `/ (root)`. Every push updates the site.
+
 ## What is in it
 
 - **Today**: a daily set, a practice goal and a streak
