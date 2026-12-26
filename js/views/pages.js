@@ -29,7 +29,7 @@ export function todayView(el) {
   const top = Math.max(goal, ...week.map(w => w.s));
   el.innerHTML = `<section class="stage"><div class="drape l"></div><div class="drape r"></div><div class="spot"></div>
       <div class="act"><h1>${secs < 20 && !Object.keys(store.s.lessons).length ? 'Go on, play something' : plan[first[0]] ? 'Done for today. Encore?' : 'Up next: ' + first[2]}</h1>
-      <p class="live" aria-live="off">Blow on top, draw below. Touch it, slide along it, or use your own.</p>
+      <p class="live" aria-live="off">Yellow notes blow, blue notes draw. Touch it, slide along it, or use your own.</p>
       <div class="deck"></div>
       <div class="row"><a class="btn big" href="#${first[5]}">${icon('play')}${plan[first[0]] ? 'Jam' : 'Start, ' + first[4] + ' min'}</a>${input.mic === 'on' ? '' : `<button class="btn ghost big" id="hero-mic">${icon('mic')}Use my harmonica</button>`}</div></div><div class="boards"></div></section>
     <section class="wrap two"><div><h2>Today’s set</h2><ol class="plan">${rows.map(r => `<li class="${plan[r[0]] ? 'done' : ''}"><a href="#${r[5]}"><span class="disc">${icon(plan[r[0]] ? 'check' : r[1])}</span><span><b>${r[2]}</b><small>${r[3]}</small></span><em>${plan[r[0]] ? 'Done' : r[4] + ' min'}</em></a></li>`).join('')}</ol></div>

@@ -1,5 +1,5 @@
 // Network first, so updates show up at once. The cache keeps the app working offline.
-const CACHE = 'ten-holes-1';
+const CACHE = 'ten-holes-2';
 const FILES = ['./', 'index.html', 'css/app.css', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'fonts/caprasimo.woff2', 'fonts/figtree.woff2',
   ...['app', 'audio', 'gauge', 'input', 'jamdata', 'lessons', 'pitch', 'session', 'songs', 'store', 'theory', 'ui', 'views/jam', 'views/lesson', 'views/pages', 'views/player', 'views/setup', 'views/tools'].map(f => `js/${f}.js`)];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));

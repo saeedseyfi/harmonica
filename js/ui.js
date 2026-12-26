@@ -41,17 +41,18 @@ export function chip(tab, { word, cls = '' } = {}) {
 }
 export const chips = (tabs, o) => (Array.isArray(tabs) ? tabs : tabs.split(' ')).map(t => t === '|' ? '<span class="gap"></span>' : chip(t, o)).join('');
 
-// The instrument. Top half of each hole is blow, bottom half is draw. Slide a finger along it.
+const SCROLL = '<svg class="scroll-art" viewBox="0 0 90 34"><path d="M4 26c10 6 22 0 20-9-1-7-11-7-11-1 0 5 7 5 8 1M24 20c10-12 26-14 38-6 8 5 16 3 20-4 3-6-4-9-7-5-2 4 3 6 5 3M40 13c4 8 14 10 20 4"/></svg>';
+
+// The instrument: ten holes, seen from the player's side. Blow notes sit on the top cover, draw notes on the lower one.
+// Touching a hole above its middle blows, below draws. Slide a finger along it.
 export function harp(host, { bends = false, span = 1, small = false } = {}) {
   const col = n => `style="grid-column:${n}"`;
   const pill = (h, draw, b) => { const t = makeTab(h, draw, b); return `<button class="cell pill ${draw ? 'draw' : 'blow'}" data-tab="${t}" aria-label="${sayTab(t)}, ${pcName(tabMidi(t))}" ${col(h)}>${pcName(tabMidi(t))}</button>`; };
   const bendRows = draw => { const m = draw ? DRAW_BENDS : BLOW_BENDS, max = draw ? 3 : 2; let o = ''; for (let r = 1; r <= max; r++) { const b = draw ? r : max + 1 - r; o += `<div class="bends">${Object.keys(m).filter(h => m[h] >= b).map(h => pill(+h, draw, b)).join('')}</div>`; } return o; };
   const holes = Array.from({ length: 10 }, (_, i) => i + 1);
   host.innerHTML = `<div class="harp ${small ? 'small' : ''}">${bends ? bendRows(false) : ''}
-    <div class="body"><div class="cover top"><span class="etch">C</span><span class="line"></span><span class="etch">10</span></div>
-    <div class="nums" aria-hidden="true">${holes.map(h => `<span>${h}</span>`).join('')}</div>
-    <div class="comb">${holes.map(h => `<div class="hole">${[false, true].map(d => { const t = makeTab(h, d); return `<button class="cell ${d ? 'draw' : 'blow'}" data-tab="${t}" aria-label="${sayTab(t)}, ${pcName(tabMidi(t))}">${arrow(d)}<span>${pcName(tabMidi(t))}</span></button>`; }).join('')}</div>`).join('')}</div>
-    <div class="cover low"><i></i><i></i></div></div>${bends ? bendRows(true) : ''}</div>`;
+    <div class="body"><div class="cover top" aria-hidden="true">${SCROLL}<span class="etch">Ten Holes</span>${SCROLL}</div><div class="wood" aria-hidden="true"><b>C</b></div><div class="cover low" aria-hidden="true"></div>
+    <div class="comb">${holes.map(h => `<div class="hole">${[false, true].map(d => { const t = makeTab(h, d); return `<button class="cell ${d ? 'draw' : 'blow'}" data-tab="${t}" aria-label="${sayTab(t)}, ${pcName(tabMidi(t))}"><span>${arrow(d)}${pcName(tabMidi(t))}</span></button>`; }).join('')}<i class="num" aria-hidden="true">${h}</i><i class="mouth" aria-hidden="true">${arrow(false)}${arrow(true)}</i></div>`).join('')}</div></div>${bends ? bendRows(true) : ''}</div>`;
   const root = host.firstElementChild, cells = {};
   $$('.cell', root).forEach(c => cells[c.dataset.tab] = c);
   const ptr = new Map();
@@ -63,7 +64,7 @@ export function harp(host, { bends = false, span = 1, small = false } = {}) {
   };
   const down = (id, tab) => { group(tab).forEach(t => input.press(id + t, tabMidi(t))); ptr.set(id, tab); };
   const up = id => { if (ptr.has(id)) group(ptr.get(id)).forEach(t => input.release(id + t)); ptr.delete(id); };
-  root.addEventListener('pointerdown', e => { const c = e.target.closest('.cell'); if (!c) return; e.preventDefault(); c.focus({ preventScroll: true }); try { root.setPointerCapture(e.pointerId); } catch {} down('p' + e.pointerId, c.dataset.tab); });
+  root.addEventListener('pointerdown', e => { const c = e.target.closest('.cell'); if (!c) return; e.preventDefault(); try { root.setPointerCapture(e.pointerId); } catch {} down('p' + e.pointerId, c.dataset.tab); });
   root.addEventListener('pointermove', e => {
     const id = 'p' + e.pointerId; if (!ptr.has(id)) return;
     const c = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.cell');
@@ -135,8 +136,8 @@ export function fit(canvas) {
 export const FONT = 'Figtree, system-ui, sans-serif';
 
 // Lesson pictures
-const skin = '#e8a07c', skinD = '#c97a5b', ink = '#24050f', brass = '#e0ac4b', brassD = '#a8722a', brassL = '#ffe2a0';
-const miniHarp = (x, y, w, h, n = 10) => { const p = w * 0.02, hw = (w - p * 2) / n; return `<g transform="translate(${x} ${y})"><rect width="${w}" height="${h}" rx="${h * .16}" fill="${brass}"/><rect width="${w}" height="${h * .16}" rx="${h * .08}" fill="${brassL}"/><path d="M0 ${h * .84}h${w}v${h * .04}q0 ${h * .12} -${h * .16} ${h * .12}h-${w - h * .32}q-${h * .16} 0 -${h * .16} -${h * .12}z" fill="${brassD}"/><rect y="${h * .3}" width="${w}" height="${h * .42}" fill="#4a2015"/>${Array.from({ length: n }, (_, i) => `<rect x="${p + i * hw + hw * .16}" y="${h * .36}" width="${hw * .68}" height="${h * .3}" rx="3" fill="${ink}"/>`).join('')}</g>`; };
+const skin = '#e8a07c', skinD = '#c97a5b', ink = '#24050f', steel = '#c9ced5', steelD = '#8f97a1', steelL = '#f6f8fa', comb = '#1b1b1f';
+const miniHarp = (x, y, w, h, n = 10) => { const p = w * 0.02, hw = (w - p * 2) / n; return `<g transform="translate(${x} ${y})"><rect width="${w}" height="${h}" rx="${h * .16}" fill="${steel}"/><rect width="${w}" height="${h * .16}" rx="${h * .08}" fill="${steelL}"/><path d="M0 ${h * .84}h${w}v${h * .04}q0 ${h * .12} -${h * .16} ${h * .12}h-${w - h * .32}q-${h * .16} 0 -${h * .16} -${h * .12}z" fill="${steelD}"/><rect y="${h * .3}" width="${w}" height="${h * .42}" fill="${comb}"/>${Array.from({ length: n }, (_, i) => `<rect x="${p + i * hw + hw * .16}" y="${h * .36}" width="${hw * .68}" height="${h * .3}" rx="3" fill="#000" stroke="#6b6f77" stroke-width="1.500"/>`).join('')}</g>`; };
 const finger = (x, y, w, h, r = 0, c = skin) => `<g transform="translate(${x} ${y}) rotate(${r})"><rect width="${w}" height="${h}" rx="${w / 2}" fill="${c}"/><path d="M${w * .28} ${h - w * .75}h${w * .44}v${w * .2}q0 ${w * .28} -${w * .22} ${w * .28}t-${w * .22} -${w * .28}z" fill="#ffd3ba"/></g>`;
 const head = mode => {
   const tongue = mode === 'bend'
@@ -150,7 +151,7 @@ const head = mode => {
   <path d="${tongue}" fill="#ff7d78"/>
   <path d="M282 198l12 12h-14zM280 234l14-12 -4 14z" fill="#fff6ea"/>
   ${mode === 'bend' ? `<path d="M246 206 C214 188 188 194 172 168" stroke="#86d3ff" stroke-width="5" fill="none" stroke-dasharray="2 12" stroke-linecap="round" class="flow"/><path d="M200 246q-22 -4 -36 -26m-2 16l2 -17 16 4" stroke="${ink}" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>` : `<path d="M280 212 C230 192 180 192 140 206" stroke="#86d3ff" stroke-width="5" fill="none" stroke-dasharray="2 12" stroke-linecap="round" class="flow"/>`}
-  <g transform="translate(298 186)"><rect width="150" height="52" rx="9" fill="${brass}"/><rect width="150" height="9" rx="4.500" fill="${brassL}"/><rect y="19" width="150" height="14" fill="#4a2015"/><rect y="43" width="150" height="9" rx="4.500" fill="${brassD}"/></g>
+  <g transform="translate(298 186)"><rect width="150" height="52" rx="9" fill="${steel}"/><rect width="150" height="9" rx="4.500" fill="${steelL}"/><rect y="19" width="150" height="14" fill="${comb}"/><rect y="43" width="150" height="9" rx="4.500" fill="${steelD}"/></g>
   <g font-family="Figtree,sans-serif" font-size="19" font-weight="600" fill="#fff1e2"><text x="352" y="100">${mode === 'bend' ? 'Tongue back' : 'Open space'}</text><text x="352" y="124">${mode === 'bend' ? 'and down' : 'above the tongue'}</text><path d="M344 108 L${mode === 'bend' ? '190 196' : '222 206'}" stroke="#fff1e2" stroke-width="2.500"/></g></svg>`;
 };
 export const ART = {
@@ -167,7 +168,7 @@ export const ART = {
     <path d="M10 120 C10 60 60 50 110 66 L130 210 C100 250 20 250 10 190Z" fill="${skin}"/>
     ${finger(84, 92, 42, 158, -90, '#f0ad8a')}${finger(84, 134, 44, 184, -90)}${finger(84, 246, 48, 216, -90)}
     <g font-family="Figtree,sans-serif" font-size="19" font-weight="600" fill="#fff1e2"><text x="96" y="34">Fingers flat on top</text><text x="96" y="282">Thumb below</text><text x="508" y="34" text-anchor="end">Right hand cups</text></g></svg>`,
-  lips: () => `<svg viewBox="0 0 520 260" role="img" aria-label="Lips resting around a single hole">${miniHarp(20, 66, 480, 128, 9)}
+  lips: () => `<svg viewBox="0 0 520 260" role="img" aria-label="Lips resting around a single hole">${miniHarp(52, 66, 460, 128)}
     <path fill-rule="evenodd" d="M130 130 C160 70 214 44 246 62 Q260 70 274 62 C306 44 360 70 390 130 C352 204 306 222 260 222 S168 204 130 130Z M236 130a24 27 0 1 0 48 0a24 27 0 1 0 -48 0z" fill="#e0525a"/>
     <path d="M152 130 C184 98 210 88 236 96 M368 130 C336 98 310 88 284 96" stroke="#a92e3e" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M196 182q64 30 128 0" stroke="#ff9a96" stroke-width="8" fill="none" stroke-linecap="round"/>
     <text x="260" y="34" text-anchor="middle" fill="#fff1e2" font-family="Figtree,sans-serif" font-size="20" font-weight="600">One hole open, corners tucked in</text></svg>`,
