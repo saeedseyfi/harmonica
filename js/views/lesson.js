@@ -63,8 +63,9 @@ const KINDS = {
     $('.hear', el).onclick = () => playTabs([s.tab], 1.5);
     const un = input.on((f, dt, now) => {
       const near = f.midi != null && Math.abs(f.midi - m) < 0.48;
-      if (near) { t += dt; off += ((f.midi - m) * 100 - off) * 0.1; } else if ((last += dt) > 0.15) t = Math.max(0, t - dt * 2.5);
-      if (near) last = 0;
+      const clean = near && !f.mixed; // A leaking neighbour hole does not fill the ring.
+      if (near) off += ((f.midi - m) * 100 - off) * 0.1;
+      if (clean) { t += dt; last = 0; } else if ((last += dt) > 0.15) t = Math.max(0, t - dt * 2.5);
       best = Math.max(best, t); const k = ok ? 1 : Math.min(1, t / s.secs);
       fill.style.strokeDashoffset = C * (1 - k); out.textContent = Math.max(0, ok ? best : t).toFixed(1) + ' s';
       if (!ok && f.midi != null) tip.textContent = near ? (f.mixed ? 'Right note, but a neighbour hole is leaking in. Make the opening smaller.' : off < -30 ? 'Good note. A bit flat: use less pressure.' : 'That is it. Keep it steady.') : `That is ${f.midi > m ? 'higher' : 'lower'} than ${sayTab(s.tab).toLowerCase()}.`;
